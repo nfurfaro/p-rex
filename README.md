@@ -90,8 +90,9 @@ with `pom ctl config`, the palette's *Settings…*, or flags when launching
   these in tab headers and the session picker.
 - **Palette:** `rex.ui.pick` / `rex.ui.input` power the menu, task prompt,
   custom lengths and settings.
-- **Notifications:** a macOS notification with sound when a phase ends, plus a
-  terminal bell.
+- **Notifications:** when a phase ends, a triple sonar ping (played directly, so
+  Focus modes and notification settings can't mute it), a macOS notification
+  banner and a terminal bell.
 
 ## Data
 

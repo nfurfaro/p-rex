@@ -1,33 +1,68 @@
 //! Telling the person: desktop notifications and OSC 7501 program status.
 
 use base64::Engine;
+use std::process::Command;
 
-/// Post a desktop notification without blocking the UI. Text is passed as
-/// arguments, never spliced into AppleScript source.
+/// The chime for a finished phase. Played directly rather than through the
+/// notification, because macOS mutes notification sounds (or drops the banner
+/// entirely) for `osascript` under Focus modes and per-app alert settings.
+const CHIME: &str = "/System/Library/Sounds/Submarine.aiff";
+/// Three overlapping pings, loud enough to hear across the room.
+const CHIME_REPEATS: u32 = 3;
+const CHIME_GAP: std::time::Duration = std::time::Duration::from_millis(350);
+const CHIME_GAIN: &str = "2.5";
+
+/// Chime and post a desktop notification without blocking the UI. Text is
+/// passed as arguments, never spliced into AppleScript source.
 pub fn desktop(title: String, body: String) {
-    std::thread::spawn(move || {
-        let result = if cfg!(target_os = "macos") {
-            std::process::Command::new("osascript")
-                .args([
-                    "-e",
-                    "on run argv",
-                    "-e",
-                    "display notification (item 2 of argv) with title (item 1 of argv) sound name \"Glass\"",
-                    "-e",
-                    "end run",
-                    "--",
-                ])
-                .arg(&title)
-                .arg(&body)
-                .output()
-        } else {
-            std::process::Command::new("notify-send").args(["-a", "pom", &title, &body]).output()
-        };
-        if let Err(e) = result {
-            // The UI owns the screen; record the failure where it can be found.
-            if let Ok(store) = crate::store::Store::open() {
-                let _ = std::fs::write(store.dir().join("notify-error.txt"), e.to_string());
+    if cfg!(target_os = "macos") {
+        std::thread::spawn(|| {
+            for k in 0..CHIME_REPEATS {
+                if k > 0 {
+                    std::thread::sleep(CHIME_GAP);
+                }
+                let mut ping = Command::new("afplay");
+                ping.args(["-v", CHIME_GAIN, CHIME]);
+                background(ping);
             }
+        });
+        let mut banner = Command::new("osascript");
+        banner
+            .args([
+                "-e",
+                "on run argv",
+                "-e",
+                "display notification (item 2 of argv) with title (item 1 of argv)",
+                "-e",
+                "end run",
+                "--",
+            ])
+            .arg(&title)
+            .arg(&body);
+        background(banner);
+    } else {
+        let mut banner = Command::new("notify-send");
+        banner.args(["-a", "pom", &title, &body]);
+        background(banner);
+    }
+}
+
+/// Run `cmd` on its own thread. A failure to launch or a non-zero exit is
+/// recorded in `notify-error.txt`, since the UI owns the screen.
+fn background(mut cmd: Command) {
+    std::thread::spawn(move || {
+        let program = cmd.get_program().to_string_lossy().into_owned();
+        let failure = match cmd.output() {
+            Err(e) => Some(format!("{program}: {e}")),
+            Ok(out) if !out.status.success() => {
+                Some(format!("{program}: {}: {}", out.status, String::from_utf8_lossy(&out.stderr).trim()))
+            }
+            Ok(_) => None,
+        };
+        if let Some(msg) = failure
+            && let Ok(store) = crate::store::Store::open()
+        {
+            let _ = std::fs::write(store.dir().join("notify-error.txt"), msg);
         }
     });
 }
