@@ -35,7 +35,7 @@ Requires Rust (1.88 or newer). Built and tested on macOS.
 ```sh
 git clone https://github.com/nfurfaro/p-rex.git
 cd p-rex
-cargo install --path .        # installs ~/.cargo/bin/pom
+cargo install --path .        # installs the `pom` command (~/.cargo/bin/pom)
 ```
 
 Then add the Rex actions to `~/.config/rex/init.lua` and run `rex config reload`:

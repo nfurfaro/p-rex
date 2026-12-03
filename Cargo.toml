@@ -1,5 +1,5 @@
 [package]
-name = "pom"
+name = "p-rex"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
@@ -9,6 +9,13 @@ repository = "https://github.com/nfurfaro/p-rex"
 readme = "README.md"
 keywords = ["pomodoro", "timer", "terminal", "kitty", "rex"]
 categories = ["command-line-utilities"]
+
+[lib]
+name = "pom"
+
+[[bin]]
+name = "pom"
+path = "src/main.rs"
 
 [dependencies]
 ab_glyph = "0.2.32"
