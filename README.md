@@ -1,20 +1,57 @@
-# pom
+# p-rex
 
-A pomodoro timer for a [Rex](https://www.superlogical.com/rex/docs) pane. It draws the
-dial with the kitty graphics protocol and uses Rex's command palette for choices.
+**A pomodoro timer that lives in a [Rex](https://www.superlogical.com/rex/docs) pane.**
+
+<p align="center">
+  <img src="docs/img/running_focus.png" width="32%" alt="Focus session, 15:31 left, two of four sessions done">
+  <img src="docs/img/running_short.png" width="32%" alt="Short break, 01:41 left">
+  <img src="docs/img/running_long.png" width="32%" alt="Long break, 12:44 left, a full set done">
+</p>
+
+`pom` draws a glowing analogue dial with the kitty graphics protocol, follows
+your terminal's light or dark theme, and plugs into Rex: it reports progress
+in tab headers, takes commands from the command palette, and notifies you when
+a phase ends.
+
+- **Focus, short break and long break** with their own colours: amber → rose,
+  mint → sky, lavender → orchid.
+- **Honest time.** The countdown runs against the wall clock, so sleep, restarts
+  and quitting don't lose or invent minutes.
+- **Set tracking.** The pips under the clock fill as you finish focus sessions;
+  every fourth earns a long break.
+- **Scriptable.** `pom ctl` drives the running timer from any shell, with JSON
+  output for scripts.
+- **Falls back gracefully** to a text dial in terminals without kitty graphics,
+  or in tiny panes.
+
+<p align="center">
+  <img src="docs/img/running_focus_light.png" width="32%" alt="Focus session on a light theme">
+</p>
+
+## Install
+
+Requires Rust (1.88 or newer). Built and tested on macOS.
 
 ```sh
+git clone https://github.com/nfurfaro/p-rex.git
+cd p-rex
 cargo install --path .        # installs ~/.cargo/bin/pom
 ```
 
-Add this to `~/.config/rex/init.lua`, then run `rex config reload`:
+Then add the Rex actions to `~/.config/rex/init.lua` and run `rex config reload`:
 
 ```lua
-dofile(os.getenv("HOME") .. "/dev/pom/rex/pom.lua")
+dofile("/path/to/p-rex/rex/pom.lua")
 ```
 
-Open the palette and type **Pomodoro**. *Pomodoro…* is the main menu. It opens
-the timer beside the focused pane if it isn't running yet.
+Open the palette and type **Pomodoro**. *Pomodoro…* is the main menu; it opens
+the timer beside the focused pane if it isn't running yet. To bind it to a key:
+
+```lua
+rex.bind("alt+cmd+p", "pom_menu")
+```
+
+You can also just run `pom` in any pane.
 
 ## Keys (in the pane)
 
@@ -39,8 +76,12 @@ pom ctl config --focus 50 --short 10 --auto-breaks true
 pom ctl [--json] status
 ```
 
+Exit status: `0` ok, `1` refused or failed, `2` timer not running, `64` usage.
+
 Defaults: 25 / 5 / 15 minutes, a long break after every 4 focus sessions. A break
-starts on its own when a focus session ends; focus waits for you.
+starts on its own when a focus session ends; focus waits for you. Change these
+with `pom ctl config`, the palette's *Settings…*, or flags when launching
+(`pom --focus 50 --no-auto-breaks`; see `pom --help`).
 
 ## How it fits Rex
 
@@ -52,24 +93,44 @@ starts on its own when a focus session ends; focus waits for you.
 - **Notifications:** a macOS notification with sound when a phase ends, plus a
   terminal bell.
 
-## Layout
+## Data
+
+State lives in `~/.local/state/pom/` (or `$XDG_STATE_HOME/pom`): `state.json`,
+`history.jsonl` (one line per finished, skipped or stopped phase) and the control
+socket `pom.sock`. The directory is private to your user. Override it with
+`$POM_HOME`, which must be a short path because of unix socket limits.
+`pom reset` forgets the current state and keeps the history.
+
+Nothing leaves your machine.
+
+## Design
 
 - `src/core.rs` is the pure state machine (`Idle | Running | Paused | Complete`)
   with typed commands, effects and rejections. It does no I/O, and time is passed in.
 - `src/render.rs` is the dial renderer, a pure function from a scene to RGBA. It
-  draws analytic distance fields with a gradient and glow, and uses SF Pro Rounded.
+  draws analytic distance fields with a gradient and glow, and uses SF Pro Rounded
+  from the system (DejaVu Sans as a fallback).
 - `src/{app,term,ipc,store,notify}.rs` are the shell: terminal, socket, disk and
   notifications.
 - `rex/pom.lua` holds the Rex actions.
 
-State lives in `~/.local/state/pom/` (`state.json`, `history.jsonl`, `pom.sock`).
-Override it with `$POM_HOME`, which must be a short path because of unix socket limits.
+## Development
 
-## Tests
+```sh
+cargo test
+```
 
-`cargo test` runs unit tests for the transition rules and a property test. The
-property test drives 2,000 random command and clock sequences, including sleeps
-and config changes, and checks the invariants and the save/load round trip after
-every step.
+runs unit tests for the transition rules and a property test. The property test
+drives 2,000 random command and clock sequences, including sleeps and config
+changes, and checks the invariants and the save/load round trip after every step.
 
-`cargo run --release --example preview -- OUT_DIR` renders sample dials to PNG.
+```sh
+cargo run --release --example preview -- out
+```
+
+renders sample dials (every phase, light and dark) to PNG; the images above come
+from it.
+
+## License
+
+[MIT](LICENSE)

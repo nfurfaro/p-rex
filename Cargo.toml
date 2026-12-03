@@ -2,6 +2,13 @@
 name = "pom"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
+description = "A pomodoro timer for a Rex pane, drawn with the kitty graphics protocol"
+license = "MIT"
+repository = "https://github.com/nfurfaro/p-rex"
+readme = "README.md"
+keywords = ["pomodoro", "timer", "terminal", "kitty", "rex"]
+categories = ["command-line-utilities"]
 
 [dependencies]
 ab_glyph = "0.2.32"

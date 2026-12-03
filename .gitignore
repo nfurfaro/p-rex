@@ -1,2 +1,20 @@
+# Build output
 /target
+
+# Test artefacts
 *.proptest-regressions
+
+# Local tool state (kept out explicitly; don't rely on a global ignore)
+/.claude/
+/.jj/
+.DS_Store
+
+# Preview renders (`cargo run --example preview -- out`)
+/out/
+
+# Never commit runtime state or secrets
+state.json
+history.jsonl
+*.sock
+.env
+.env.*

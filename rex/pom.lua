@@ -2,7 +2,7 @@
 --
 -- Load it from ~/.config/rex/init.lua:
 --
---   dofile(os.getenv("HOME") .. "/dev/pom/rex/pom.lua")
+--   dofile("/path/to/p-rex/rex/pom.lua")
 --
 -- Then run `rex config reload`. Everything shows up in the command palette
 -- under "Pomodoro". The timer itself runs in a pane (the `pom` binary); these
