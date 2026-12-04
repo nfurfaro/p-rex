@@ -46,7 +46,7 @@ COMMANDS
 
 KEYS (in the timer)
   space start/pause/resume   f focus   b break   n skip   s stop
-  + one more minute   t task   m Rex menu   q quit
+  + one more minute   t task   d drop task (u undo)   m Rex menu   q quit
 
 EXIT STATUS
   0 ok   1 refused or failed   2 timer not running   64 usage

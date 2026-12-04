@@ -63,6 +63,7 @@ You can also just run `pom` in any pane.
 | s | stop, which doesn't count (press twice while running) |
 | + | add one minute |
 | t | set the task (in the Rex palette, or inline when Rex isn't set up) |
+| d | drop the current task; u within a few seconds brings it back |
 | m | the Rex menu |
 | q | quit. State is saved: a paused timer stays paused, a running one keeps time |
 

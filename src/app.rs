@@ -66,6 +66,8 @@ struct Ui {
     paused_at: Option<Instant>,
     flash: Option<Flash>,
     confirm: Option<(char, Instant)>,
+    /// The task `d` just dropped, restorable with `u` while the notice shows.
+    dropped: Option<(core::Task, Instant)>,
     editing: Option<String>,
     save_error: Option<String>,
     quit: bool,
@@ -135,6 +137,7 @@ pub fn run(store: Store, patch: ConfigPatch) -> Result<(), String> {
             paused_at: None,
             flash: None,
             confirm: None,
+            dropped: None,
             editing: None,
             save_error: None,
             quit: false,
@@ -351,6 +354,21 @@ impl Ui {
                     self.say("+1 minute", false);
                 }
             }
+            Key::Char('d') => match self.model.task().cloned() {
+                Some(t) => {
+                    self.command(Command::SetTask(None));
+                    self.say(format!("dropped “{}” · u to undo", t.as_str()), false);
+                    self.dropped = Some((t, Instant::now()));
+                }
+                None => self.say("no task to drop", true),
+            },
+            Key::Char('u') => match self.dropped.take() {
+                Some((t, at)) if at.elapsed() < FLASH && self.model.task().is_none() => {
+                    self.say(format!("restored “{}”", t.as_str()), false);
+                    self.command(Command::SetTask(Some(t)));
+                }
+                _ => self.say("nothing to undo", true),
+            },
             Key::Char('t') if self.rex_ui.load(Ordering::SeqCst) => rex_do("pom_task"),
             Key::Char('t') | Key::Char('e') => {
                 self.editing = Some(self.model.task().map(|t| t.as_str().to_owned()).unwrap_or_default())
@@ -597,6 +615,9 @@ impl Ui {
             items.push(("s", "dismiss".into()));
         }
         items.push(("t", "task".into()));
+        if self.model.task().is_some() {
+            items.push(("d", "drop".into()));
+        }
         if self.rex_ui.load(Ordering::SeqCst) {
             items.push(("m", "menu".into()));
         }

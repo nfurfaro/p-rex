@@ -219,7 +219,7 @@ local function menu_items(v)
     if v.mode == "complete" then add("dismiss", "Dismiss", nil, "tag") end
   end
   add("task", v.task and "Change task…" or "Set task…", v.task, "document", "t")
-  if v.task then add("cleartask", "Clear task", nil, "document") end
+  if v.task then add("cleartask", "Drop task", nil, "document") end
   add("show", "Show timer", nil, "terminal")
   add("settings", "Settings…", c.focus .. " / " .. c.short_break .. " / " .. c.long_break .. " min", "gear")
   return items
